@@ -1,0 +1,106 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: LKS Banyumas 2025
+
+Resources:
+  LKSVPC:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 20.2.0.0/16
+      EnableDnsHostnames: true
+      EnableDnsSupport: true
+      Tags:
+        - Key: Name
+          Value: lks-kab-banyumas
+
+  LKSVPCIpv6:
+    Type: AWS::EC2::VPCCidrBlock
+    Properties:
+      VpcId: !Ref LKSVPC
+      AmazonProvidedIpv6CidrBlock: true
+
+  LKSIGW:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags:
+        - Key: Name
+          Value: lks-igw
+
+  AttachIGW:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref LKSVPC
+      InternetGatewayId: !Ref LKSIGW
+
+  PublicSubnet1:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref LKSVPC
+      AvailabilityZone: us-east-1a
+      CidrBlock: 20.2.0.0/24
+      MapPublicIpOnLaunch: true
+      Tags:
+        - Key: Name
+          Value: lks-public-subnet-1
+
+  PublicSubnet2:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref LKSVPC
+      AvailabilityZone: us-east-1b
+      CidrBlock: 20.2.1.0/24
+      MapPublicIpOnLaunch: true
+      Tags:
+        - Key: Name
+          Value: lks-public-subnet-2
+
+  PrivateSubnet1:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref LKSVPC
+      AvailabilityZone: us-east-1a
+      CidrBlock: 20.2.2.0/24
+      Tags:
+        - Key: Name
+          Value: lks-private-subnet1
+
+  PrivateSubnet2:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref LKSVPC
+      AvailabilityZone: us-east-1a
+      CidrBlock: 20.2.3.0/24
+      Tags:
+        - Key: Name
+          Value: lks-private-subnet2
+
+Outputs:
+  VpcId:
+    Value: !Ref LKSVPC
+    Export:
+      Name: lks-vpc-id
+
+  InternetGatewayId:
+    Value: !Ref LKSIGW
+    Export:
+      Name: lks-igw-id
+
+  PublicSubnet1Id:
+    Value: !Ref PublicSubnet1
+    Export:
+      Name: lks-public-subnet-1
+
+  PublicSubnet2Id:
+    Value: !Ref PublicSubnet2
+    Export:
+      Name: lks-public-subnet-2
+
+  PrivateSubnet1Id:
+    Value: !Ref PrivateSubnet1
+    Export:
+      Name: lks-private-subnet-1
+
+  PrivateSubnet2Id:
+    Value: !Ref PrivateSubnet2
+    Export:
+      Name: lks-private-subnet-2
+Transform: AWS::Serverless-2016-10-31

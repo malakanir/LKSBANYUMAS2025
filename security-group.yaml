@@ -1,0 +1,80 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: LKS Kab. Banyumas 2025 - Bagian 2 Security Groups
+
+Resources:
+  SGLB:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: SG-LB
+      GroupDescription: Security Group untuk Load Balancer
+      VpcId: !ImportValue lks-vpc-id
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: Name
+          Value: SG-LB
+
+  SGApps:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: SG-Apps
+      GroupDescription: Security Group untuk Aplikasi, EFS, RDS, dan NAT
+      VpcId: !ImportValue lks-vpc-id
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 2049
+          ToPort: 2049
+          CidrIp: 20.2.2.0/24
+        - IpProtocol: tcp
+          FromPort: 2049
+          ToPort: 2049
+          CidrIp: 20.2.3.0/24
+        - IpProtocol: tcp
+          FromPort: 3306
+          ToPort: 3306
+          CidrIp: 20.2.2.0/24
+        - IpProtocol: tcp
+          FromPort: 3306
+          ToPort: 3306
+          CidrIp: 20.2.3.0/24
+        - IpProtocol: tcp
+          FromPort: 5000
+          ToPort: 5000
+          CidrIp: 0.0.0.0/0
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 20.2.2.0/24
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 20.2.3.0/24
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 20.2.2.0/24
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 20.2.3.0/24
+      Tags:
+        - Key: Name
+          Value: SG-Apps
+
+Outputs:
+  SGLBId:
+    Value: !Ref SGLB
+    Export:
+      Name: lks-sg-lb-id
+
+  SGAppsId:
+    Value: !Ref SGApps
+    Export:
+      Name: lks-sg-apps-id
