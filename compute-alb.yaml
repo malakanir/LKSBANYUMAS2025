@@ -1,0 +1,85 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: LKS Kab. Banyumas 2025 - Bagian 6 ALB, Launch Template, dan Auto Scaling Group
+
+Resources:
+  LKSALB:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Name: lks-alb
+      Scheme: internet-facing
+      Type: application
+      SecurityGroups:
+        - !ImportValue lks-sg-lb-id
+      Subnets:
+        - !ImportValue lks-public-subnet-1
+        - !ImportValue lks-public-subnet-2
+
+  LKSTargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: lks-tg-apps
+      Port: 5000
+      Protocol: HTTP
+      TargetType: instance
+      VpcId: !ImportValue lks-vpc-id
+      HealthCheckPath: /
+      HealthCheckPort: '5000'
+
+  LKSALBListener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref LKSALB
+      Port: 80
+      Protocol: HTTP
+      DefaultActions:
+        - Type: forward
+          TargetGroupArn: !Ref LKSTargetGroup
+
+  LKSLaunchTemplate:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateName: lks-app-lt
+      LaunchTemplateData:
+        ImageId: ami-0015c0130d6cc5da7
+        InstanceType: t2.micro
+        SecurityGroupIds:
+          - !ImportValue lks-sg-apps-id
+        UserData:
+          Fn::Base64: !Sub
+            - |
+              #!/bin/bash
+              yum update -y
+              yum install -y amazon-efs-utils python3
+              mkdir -p /mnt/efs
+              mount -t efs ${EfsId}:/ /mnt/efs || true
+              echo "DB_HOST=${DbHost}" >> /etc/environment
+              echo "S3_BUCKET=${AppBucket}" >> /etc/environment
+            - EfsId: !ImportValue lks-efs-id
+              DbHost: !ImportValue lks-rds-endpoint
+              AppBucket: !ImportValue lks-app-bucket-name
+
+  LKSAutoScalingGroup:
+    Type: AWS::AutoScaling::AutoScalingGroup
+    Properties:
+      AutoScalingGroupName: lks-app-asg
+      LaunchTemplate:
+        LaunchTemplateId: !Ref LKSLaunchTemplate
+        Version: !GetAtt LKSLaunchTemplate.LatestVersionNumber
+      MinSize: '1'
+      DesiredCapacity: '2'
+      MaxSize: '4'
+      VPCZoneIdentifier:
+        - !ImportValue lks-private-subnet-1
+        - !ImportValue lks-private-subnet-2
+      TargetGroupARNs:
+        - !Ref LKSTargetGroup
+      Tags:
+        - Key: Name
+          Value: lks-app-instance
+          PropagateAtLaunch: true
+
+Outputs:
+  ALBDNSName:
+    Value: !GetAtt LKSALB.DNSName
+    Export:
+      Name: lks-alb-dns
