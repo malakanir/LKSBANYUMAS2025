@@ -1,0 +1,89 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: LKS Kab. Banyumas 2025 - Bagian 3 NAT Instance dan Route Tables
+
+Resources:
+  NATInstance:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: ami-0015c0130d6cc5da7
+      InstanceType: t2.micro
+    #  SourceDestCheck: false
+      NetworkInterfaces:
+        - DeviceIndex: '0'
+          SubnetId: !ImportValue lks-public-subnet-1
+          AssociatePublicIpAddress: true
+          GroupSet:
+            - !ImportValue lks-sg-apps-id
+      Tags:
+        - Key: Name
+          Value: lks-natInstance
+
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !ImportValue lks-vpc-id
+      Tags:
+        - Key: Name
+          Value: lks-public-rt
+
+  PublicDefaultRoute:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !ImportValue lks-igw-id
+
+  PublicSubnet1Assoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !ImportValue lks-public-subnet-1
+      RouteTableId: !Ref PublicRouteTable
+
+  PublicSubnet2Assoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !ImportValue lks-public-subnet-2
+      RouteTableId: !Ref PublicRouteTable
+
+  PrivateRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !ImportValue lks-vpc-id
+      Tags:
+        - Key: Name
+          Value: lks-private-rt
+
+  PrivateDefaultRoute:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref PrivateRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      InstanceId: !Ref NATInstance
+
+  PrivateSubnet1Assoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId: !Ref PrivateRouteTable
+      SubnetId: !ImportValue lks-private-subnet-1
+
+  PrivateSubnet2Assoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId: !Ref PrivateRouteTable
+      SubnetId: !ImportValue lks-private-subnet-2
+
+Outputs:
+  NATInstanceId:
+    Value: !Ref NATInstance
+    Export:
+      Name: lks-nat-instance-id
+
+  PublicRouteTableId:
+    Value: !Ref PublicRouteTable
+    Export:
+      Name: lks-public-rt-id
+
+  PrivateRouteTableId:
+    Value: !Ref PrivateRouteTable
+    Export:
+      Name: lks-private-rt-id
