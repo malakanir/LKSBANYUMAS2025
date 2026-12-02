@@ -1,0 +1,68 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: LKS Kab. Banyumas 2025 - Bagian 5 EFS dan RDS MariaDB
+
+Resources:
+  LKSFileSystem:
+    Type: AWS::EFS::FileSystem
+    Properties:
+      PerformanceMode: generalPurpose
+      ThroughputMode: bursting
+      Encrypted: true
+      FileSystemTags:
+        - Key: Name
+          Value: lks-efs
+
+  EFSMountTarget1:
+    Type: AWS::EFS::MountTarget
+    Properties:
+      FileSystemId: !Ref LKSFileSystem
+      SubnetId: !ImportValue lks-private-subnet-1
+      SecurityGroups:
+        - !ImportValue lks-sg-apps-id
+
+  EFSMountTarget2:
+    Type: AWS::EFS::MountTarget
+    Properties:
+      FileSystemId: !Ref LKSFileSystem
+      SubnetId: !ImportValue lks-private-subnet-2
+      SecurityGroups:
+        - !ImportValue lks-sg-apps-id
+
+  LKSDBSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupName: lks-db-subnet-group
+      DBSubnetGroupDescription: Subnet group privat untuk RDS MariaDB
+      SubnetIds:
+        - !ImportValue lks-private-subnet-1
+        - !ImportValue lks-private-subnet-2
+
+  LKSDatabase:
+    Type: AWS::RDS::DBInstance
+    Properties:
+      DBInstanceIdentifier: lks-mariadb
+      DBName: lksdb
+      Engine: mariadb
+      EngineVersion: '10.6'
+      DBInstanceClass: db.t3.micro
+      AllocatedStorage: '20'
+      StorageType: gp2
+      MasterUsername: admin
+      MasterUserPassword: PasswordLKS2025
+      DBSubnetGroupName: !Ref LKSDBSubnetGroup
+      VPCSecurityGroups:
+        - !ImportValue lks-sg-apps-id
+      MultiAZ: false
+      PubliclyAccessible: false
+      BackupRetentionPeriod: 0
+
+Outputs:
+  EFSFileSystemId:
+    Value: !Ref LKSFileSystem
+    Export:
+      Name: lks-efs-id
+
+  RDSEndpointAddress:
+    Value: !GetAtt LKSDatabase.Endpoint.Address
+    Export:
+      Name: lks-rds-endpoint
